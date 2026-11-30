@@ -34,7 +34,7 @@ set(SPLICE_CONSTEXPR_STEPS ${CHEVRON_CONSTEXPR_STEPS} CACHE STRING
 # prefix -- is as good as one fetched, and found first where there is one.
 cme_declare_port(NAME splice PROVIDES splice
   GITHUB_REPOSITORY j4niwzis/splice
-  GIT_TAG bd954488a8b49ce541135398c6318df7ca78984e
+  GIT_TAG e6c656ec5153e2be09ed8308b94fd82f7d8a7094
   LICENSE GPL-3.0-only
   TARGETS spl::splice)
 cme_options(splice "SPLICE_TESTS OFF")
