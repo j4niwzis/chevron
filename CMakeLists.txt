@@ -23,7 +23,7 @@ cme_find_package(Boost COMPONENTS pfr[modules] REQUIRED)
 
 # The bound on the steps of one constant evaluation, for chevron and what
 # imports it.
-set(CHEVRON_CONSTEXPR_STEPS 100000000 CACHE STRING
+set(CHEVRON_CONSTEXPR_STEPS 300000000 CACHE STRING
   "clang's -fconstexpr-steps for chevron and what imports it")
 
 # splice: the variant chevron's nodes and choices are held in, and the
@@ -60,7 +60,8 @@ target_link_libraries(chevron PUBLIC Boost::pfr spl::splice)
 # chevron's modules built against one std and googletest's against another,
 # which clang does not survive.
 target_compile_options(chevron PUBLIC
-  $<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fconstexpr-steps=${CHEVRON_CONSTEXPR_STEPS}>)
+  $<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fconstexpr-steps=${CHEVRON_CONSTEXPR_STEPS}>
+  $<$<AND:$<COMPILE_LANG_AND_ID:CXX,Clang>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,23>>:-fno-experimental-new-constant-interpreter>)
 
 # The names the targets used to have, each the one library now.
 add_library(chevron::chevron ALIAS chevron)
