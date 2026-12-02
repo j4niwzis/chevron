@@ -23,7 +23,7 @@ cme_find_package(Boost COMPONENTS pfr[modules] REQUIRED)
 
 # The bound on the steps of one constant evaluation, for chevron and what
 # imports it.
-set(CHEVRON_CONSTEXPR_STEPS 300000000 CACHE STRING
+set(CHEVRON_CONSTEXPR_STEPS 100000000 CACHE STRING
   "clang's -fconstexpr-steps for chevron and what imports it")
 
 # splice: the variant chevron's nodes and choices are held in, and the
@@ -59,9 +59,38 @@ target_link_libraries(chevron PUBLIC Boost::pfr spl::splice)
 # and for the googletest those consume. Without it, a test would see
 # chevron's modules built against one std and googletest's against another,
 # which clang does not survive.
-target_compile_options(chevron PUBLIC
-  $<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fconstexpr-steps=${CHEVRON_CONSTEXPR_STEPS}>
-  $<$<AND:$<COMPILE_LANG_AND_ID:CXX,Clang>,$<VERSION_GREATER_EQUAL:$<CXX_COMPILER_VERSION>,23>>:-fno-experimental-new-constant-interpreter>)
+# Its constexpr flags.
+set(chevron_constexpr_flags
+  "$<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-fconstexpr-steps=${CHEVRON_CONSTEXPR_STEPS}>")
+target_compile_options(chevron PUBLIC ${chevron_constexpr_flags})
+# The same flags put on its dependencies, in place of their own -- found
+# built here or installed -- so that whatever links it takes one set, its
+# own; said again in its installed package (EXTRA), for a consumer that finds
+# it there.
+set(chevron_constexpr_on [=[
+foreach(dependency IN ITEMS @deps@)
+  if(TARGET ${dependency})
+    get_target_property(aliased ${dependency} ALIASED_TARGET)
+    if(aliased)
+      set(dependency ${aliased})
+    endif()
+    get_target_property(options ${dependency} INTERFACE_COMPILE_OPTIONS)
+    if(NOT options)
+      set(options "")
+    endif()
+    list(FILTER options EXCLUDE REGEX "constexpr-steps|new-constant-interpreter")
+    list(APPEND options @flags@)
+    set_target_properties(${dependency} PROPERTIES INTERFACE_COMPILE_OPTIONS "${options}")
+  endif()
+endforeach()
+]=])
+set(deps "splice")
+set(flags "")
+foreach(flag IN LISTS chevron_constexpr_flags)
+  string(APPEND flags " \"${flag}\"")
+endforeach()
+string(CONFIGURE "${chevron_constexpr_on}" chevron_constexpr_on @ONLY)
+cmake_language(EVAL CODE "${chevron_constexpr_on}")
 
 # The names the targets used to have, each the one library now.
 add_library(chevron::chevron ALIAS chevron)
@@ -103,7 +132,7 @@ endif()
 # them in the package, from the ports they came from.
 option(CHEVRON_INSTALL "Install chevron and its CMake package" ${PROJECT_IS_TOP_LEVEL})
 if(CHEVRON_INSTALL)
-  cme_install_package(chevron)
+  cme_install_package(chevron EXTRA "${chevron_constexpr_on}")
 endif()
 
 # Fuzz targets, for libFuzzer: test/fuzz/CMakeLists.txt says how.
